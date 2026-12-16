@@ -1,0 +1,18 @@
+@* A GET form: changing the month reloads the page. Other query values (filters) are carried along. *@
+@{
+    var month = ViewData["Month"] as string ?? DateTime.Today.ToString("yyyy-MM");
+}
+<form method="get" class="month-picker">
+    @foreach (var item in Context.Request.Query.Where(q => q.Key != "month" && q.Key != "page" && q.Key != "show"))
+    {
+        <input type="hidden" name="@item.Key" value="@item.Value.ToString()" />
+    }
+    <svg class="month-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+        <line x1="16" x2="16" y1="2" y2="6" />
+        <line x1="8" x2="8" y1="2" y2="6" />
+        <line x1="3" x2="21" y1="10" y2="10" />
+    </svg>
+    <label class="sr-only" for="monthFilter">Month</label>
+    <input id="monthFilter" type="month" name="month" value="@month" data-autosubmit />
+</form>

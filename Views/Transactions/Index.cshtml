@@ -1,0 +1,142 @@
+@model TransactionsPageViewModel
+@{
+    ViewData["Title"] = "Transactions";
+    var month = ViewData["Month"] as string;
+    var success = TempData["Success"] as string;
+}
+
+<div class="page-head">
+    <div>
+        <h2 class="page-title">Transactions</h2>
+        <p class="page-subtitle">@Model.Month.ToString("MMMM yyyy") &middot; @Model.TotalCount @(Model.TotalCount == 1 ? "transaction" : "transactions")</p>
+    </div>
+    <partial name="_MonthPicker" />
+</div>
+
+@if (!string.IsNullOrEmpty(success))
+{
+    <div class="banner banner-success" role="status">
+        <span>@success</span>
+    </div>
+}
+
+<section class="quick-actions" aria-label="Quick actions">
+    <button type="button" class="quick-tile" data-open-quickadd="0">
+        <span class="quick-icon quick-expense" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+            </svg>
+        </span>
+        <span class="quick-label" data-en="Add Expense" data-mixed="Magdagdag Gastos">Add Expense</span>
+    </button>
+
+    <button type="button" class="quick-tile" data-open-quickadd="1">
+        <span class="quick-icon quick-income" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 7 7 17" />
+                <path d="M17 17H7V7" />
+            </svg>
+        </span>
+        <span class="quick-label" data-en="Add Income" data-mixed="Magdagdag Kita">Add Income</span>
+    </button>
+</section>
+
+<section class="card" id="txHistoryCard">
+    <form method="get" class="filter-bar">
+        <input type="hidden" name="month" value="@month" />
+        <h3 class="card-title">History</h3>
+        <div class="filter-controls">
+            <select name="categoryId" data-autosubmit aria-label="Filter by category">
+                <option value="">All categories</option>
+                @foreach (var group in Model.Categories.GroupBy(c => c.Type))
+                {
+                    <optgroup label="@group.Key">
+                        @foreach (var c in group)
+                        {
+                            <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+            <select name="type" data-autosubmit aria-label="Filter by type">
+                <option value="">All types</option>
+                <option value="Expense" selected="@(Model.Type == TransactionType.Expense)">Expense</option>
+                <option value="Income" selected="@(Model.Type == TransactionType.Income)">Income</option>
+            </select>
+            @if (Model.HasFilters)
+            {
+                <a asp-action="Index" asp-route-month="@month" class="btn btn-soft">Clear filters</a>
+            }
+            @if (Model.HasAnyTransactions)
+            {
+                <button type="submit" form="clearAllTxForm" class="chip-btn chip-btn-danger">Delete all</button>
+            }
+        </div>
+    </form>
+
+    @if (Model.HasAnyTransactions)
+    {
+        <form id="clearAllTxForm" asp-action="ClearAll" method="post" class="inline"
+              data-confirm="Delete ALL transactions across all months? This cannot be undone.">
+            <input type="hidden" name="month" value="@month" />
+        </form>
+    }
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state">
+            <p>@(Model.HasFilters ? "No records match the filters." : "No transactions this month.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="tx-list" data-collapsible-list data-page-size="@Model.ShowLimit">
+            @for (var i = 0; i < Model.Items.Count; i++)
+            {
+                var t = Model.Items[i];
+                var isIncome = t.Type == TransactionType.Income;
+                var title = string.IsNullOrWhiteSpace(t.Description) ? (t.Category?.Name ?? "Transaction") : t.Description;
+                var confirmText = $"Delete {Money.Peso(t.Amount)} on {t.Date:yyyy-MM-dd}?";
+                var isExtra = i >= Model.ShowLimit;
+                <div class="tx-row tx-row-manage" data-tx-row hidden="@isExtra">
+                    <partial name="_CategoryIcon" model="new CategoryIconModel(t.Category?.Name, t.Type)" />
+                    <div class="tx-info">
+                        <div class="tx-title">@title</div>
+                        <div class="tx-meta">@t.Category?.Name &middot; @t.Date.ToString("MMM d, yyyy")</div>
+                    </div>
+                    <div class="tx-right">
+                        <span class="tx-amount tx-amount-lg">@(isIncome ? "+" : "−")<partial name="_Peso" model="t.Amount" /></span>
+                        <div class="kebab-wrap" data-kebab>
+                            <button type="button" class="kebab-btn" data-kebab-toggle aria-haspopup="true" aria-expanded="false" aria-label="Transaction actions">
+                                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <circle cx="12" cy="5" r="1.8" />
+                                    <circle cx="12" cy="12" r="1.8" />
+                                    <circle cx="12" cy="19" r="1.8" />
+                                </svg>
+                            </button>
+                            <div class="kebab-menu" data-kebab-menu hidden role="menu">
+                                <a asp-action="Edit" asp-route-id="@t.Id" class="kebab-item" role="menuitem">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@t.Id" method="post" class="inline" data-confirm="@confirmText">
+                                    <button type="submit" class="kebab-item kebab-item-danger" role="menuitem">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (Model.TotalCount > Model.ShowLimit)
+        {
+            <div class="pager pager-center">
+                <div class="show-more-wrap">
+                    <button type="button" class="btn btn-soft" data-tx-more>Show more</button>
+                    <button type="button" class="btn btn-soft" data-tx-less hidden>Show less</button>
+                </div>
+            </div>
+        }
+    }
+</section>
+
+<partial name="_QuickAddModal" model='new QuickAddModalViewModel { Month = month, ReturnUrl = null, Categories = Model.Categories, Form = Model.Form, OpenOnLoad = Model.OpenQuickAdd }' />

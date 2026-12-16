@@ -1,0 +1,103 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Account settings";
+    var success = TempData["Success"] as string;
+}
+
+<div class="page-head">
+    <div>
+        <h2 class="page-title">Account settings</h2>
+        <p class="page-subtitle">Manage your profile, password, and record data</p>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-soft">Back to dashboard</a>
+</div>
+
+@if (!string.IsNullOrEmpty(success))
+{
+    <div class="banner banner-success" role="status">
+        <span>@success</span>
+    </div>
+}
+
+<div asp-validation-summary="All" class="form-errors profile-errors"></div>
+
+<div class="profile-grid">
+    <section class="card">
+        <div class="card-head">
+            <h3 class="card-title">Profile details</h3>
+        </div>
+        <form asp-action="UpdateProfile" method="post" class="stack-form">
+            <div class="field">
+                <label asp-for="Profile.FullName"></label>
+                <input asp-for="Profile.FullName" autocomplete="name" />
+            </div>
+            <div class="field">
+                <label asp-for="Profile.Email"></label>
+                <input asp-for="Profile.Email" autocomplete="email" />
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save profile</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <h3 class="card-title">Change password</h3>
+        </div>
+        <form asp-action="ChangePassword" method="post" class="stack-form">
+            <div class="field">
+                <label asp-for="Password.CurrentPassword"></label>
+                <input asp-for="Password.CurrentPassword" autocomplete="current-password" />
+            </div>
+            <div class="field">
+                <label asp-for="Password.NewPassword"></label>
+                <input asp-for="Password.NewPassword" autocomplete="new-password" />
+            </div>
+            <div class="field">
+                <label asp-for="Password.ConfirmNewPassword"></label>
+                <input asp-for="Password.ConfirmNewPassword" autocomplete="new-password" />
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Update password</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<section class="card">
+    <div class="card-head">
+        <h3 class="card-title">Appearance</h3>
+        <span class="card-pill">@(Model.DarkMode ? "Dark mode" : "Light mode")</span>
+    </div>
+    <form asp-action="UpdateTheme" method="post">
+        <label class="switch-row">
+            <span class="switch-copy">
+                <strong>Dark mode</strong>
+                <span>Save Deep Midnight Navy theme to your account across devices</span>
+            </span>
+            <span class="switch-control">
+                <input asp-for="DarkMode" class="switch-input" data-autosubmit data-theme-preview />
+                <span class="switch-slider" aria-hidden="true"></span>
+            </span>
+        </label>
+    </form>
+</section>
+
+<section class="card">
+    <div class="card-head">
+        <h3 class="card-title">Data management</h3>
+        <span class="card-pill">@Model.TransactionCount transactions &middot; @Model.BudgetCount budgets &middot; @Model.CustomCategoryCount custom categories</span>
+    </div>
+    <p class="page-subtitle data-note">Populate your record with 3 months of sample Philippine Peso history, or wipe all transactions to start fresh.</p>
+    <div class="data-actions">
+        <form asp-action="SeedData" method="post" class="inline"
+              data-confirm="Add 3 months of sample transactions and budgets to your account?">
+            <button type="submit" class="btn btn-primary">Seed sample data</button>
+        </form>
+        <form asp-action="ClearAllData" method="post" class="inline"
+              data-confirm="Delete ALL your transactions, budgets, and custom categories? Your account will remain, and this cannot be undone.">
+            <button type="submit" class="btn btn-danger-outline">Clear all data</button>
+        </form>
+    </div>
+</section>

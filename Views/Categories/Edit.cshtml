@@ -1,0 +1,25 @@
+@model CategoryEditViewModel
+@{
+    ViewData["Title"] = "Rename category";
+}
+
+<div class="page-head">
+    <div>
+        <h2 class="page-title">Rename category</h2>
+        <p class="page-subtitle">Type: @Model.Type (cannot be changed)</p>
+    </div>
+</div>
+
+<div class="card form-card">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="stack-form">
+        <div class="field">
+            <label asp-for="Form.Name">Category name</label>
+            <input asp-for="Form.Name" maxlength="50" />
+        </div>
+        <div asp-validation-summary="All" class="form-errors"></div>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Save changes</button>
+            <a asp-action="Index" class="btn btn-soft">Cancel</a>
+        </div>
+    </form>
+</div>

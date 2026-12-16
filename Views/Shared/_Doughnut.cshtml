@@ -1,0 +1,65 @@
+@using System.Globalization
+@model List<CategoryTotal>
+@{
+    var total = Model.Sum(c => c.Total);
+    string[] colors = { "#2563EB", "#F59E0B", "#0EA5E9", "#10B981", "#6366F1", "#F97316", "#EC4899", "#64748B" };
+    string F(double value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+}
+@if (total <= 0)
+{
+    <div class="empty-state">
+        <p>No expenses recorded for this month yet.</p>
+    </div>
+}
+else
+{
+    const double radius = 82;
+    var circumference = 2 * Math.PI * radius;
+    double offset = 0;
+
+    <div class="chart-layout" data-doughnut data-circumference="@F(circumference)">
+        <div class="doughnut-wrap">
+            <svg viewBox="0 0 220 220" width="200" height="200" role="img" aria-label="Expenses by category">
+                <circle cx="110" cy="110" r="82" fill="none" class="doughnut-track" stroke-width="26" />
+                <g transform="rotate(-90 110 110)">
+                    @for (var i = 0; i < Model.Count; i++)
+                    {
+                        var fraction = (double)(Model[i].Total / total);
+                        <circle class="doughnut-slice"
+                                data-doughnut-slice="@i"
+                                data-target-offset="@F(-offset * circumference)"
+                                data-name="@Model[i].Name"
+                                data-amount="@Money.Peso(Model[i].Total)"
+                                cx="110" cy="110" r="82" fill="none"
+                                stroke="@colors[i % colors.Length]" stroke-width="26"
+                                stroke-dasharray="@F(fraction * circumference) @F(circumference)"
+                                stroke-dashoffset="@F(-offset * circumference)" />
+                        offset += fraction;
+                    }
+                </g>
+            </svg>
+            <div class="doughnut-center">
+                <span class="doughnut-label" data-doughnut-label data-default-label="Total">Total</span>
+                <strong class="doughnut-total" data-doughnut-total data-default-total="@Money.Peso(total)">
+                    <partial name="_Peso" model="total" />
+                </strong>
+            </div>
+        </div>
+        <div class="legend-list">
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var percent = (int)Math.Round(Model[i].Total / total * 100);
+                <div class="legend-row" data-doughnut-legend="@i" data-name="@Model[i].Name" data-amount="@Money.Peso(Model[i].Total)">
+                    <span class="legend-left">
+                        <span class="legend-dot" style="background:@colors[i % colors.Length]"></span>
+                        <span class="legend-name">@Model[i].Name</span>
+                    </span>
+                    <span class="legend-right">
+                        <span class="legend-amount"><partial name="_Peso" model="Model[i].Total" /></span>
+                        <span class="legend-pct">@percent%</span>
+                    </span>
+                </div>
+            }
+        </div>
+    </div>
+}

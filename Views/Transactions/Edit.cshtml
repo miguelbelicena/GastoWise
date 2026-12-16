@@ -1,0 +1,51 @@
+@model TransactionEditViewModel
+@{
+    ViewData["Title"] = "Edit transaction";
+    var month = ViewData["Month"] as string;
+}
+
+<div class="page-head">
+    <div>
+        <h2 class="page-title">Edit transaction</h2>
+        <p class="page-subtitle">Update details for this transaction</p>
+    </div>
+</div>
+
+<div class="card form-card">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" data-category-form class="stack-form">
+        <div class="form-grid-2">
+            <div class="field">
+                <label asp-for="Form.Type">Type</label>
+                <select asp-for="Form.Type" asp-items="Html.GetEnumSelectList<TransactionType>()" data-role="type"></select>
+            </div>
+            <div class="field">
+                <label asp-for="Form.Amount">Amount (₱)</label>
+                <input asp-for="Form.Amount" type="number" step="0.01" placeholder="0.00" />
+            </div>
+        </div>
+        <div class="form-grid-2">
+            <div class="field">
+                <label asp-for="Form.CategoryId">Category</label>
+                <select asp-for="Form.CategoryId" data-role="category">
+                    @foreach (var c in Model.Categories)
+                    {
+                        <option value="@c.Id" data-type="@((int)c.Type)" selected="@(c.Id == Model.Form.CategoryId)">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label asp-for="Form.Date">Date</label>
+                <input asp-for="Form.Date" type="date" />
+            </div>
+        </div>
+        <div class="field">
+            <label asp-for="Form.Description">Note</label>
+            <input asp-for="Form.Description" placeholder="Optional description" maxlength="100" />
+        </div>
+        <div asp-validation-summary="All" class="form-errors"></div>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Save changes</button>
+            <a asp-action="Index" asp-route-month="@month" class="btn btn-soft">Cancel</a>
+        </div>
+    </form>
+</div>

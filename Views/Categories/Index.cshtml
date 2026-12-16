@@ -1,0 +1,150 @@
+@model CategoriesViewModel
+@{
+    ViewData["Title"] = "Categories";
+    var error = TempData["Error"] as string;
+    var expenseCategories = Model.Items.Where(c => c.Type == TransactionType.Expense).ToList();
+    var incomeCategories = Model.Items.Where(c => c.Type == TransactionType.Income).ToList();
+    var selectedType = (int)Model.Form.Type;
+}
+
+<div class="page-head">
+    <div>
+        <h2 class="page-title">Categories</h2>
+        <p class="page-subtitle">Organize your income and expense buckets</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-open-catmodal>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span>New category</span>
+    </button>
+</div>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="banner banner-danger" role="alert">
+        <svg class="banner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+            <line x1="12" x2="12" y1="9" y2="13" />
+            <line x1="12" x2="12.01" y1="17" y2="17" />
+        </svg>
+        <span>@error</span>
+    </div>
+}
+
+<div class="categories-split">
+    <section class="card cat-card-expense">
+        <div class="card-head">
+            <h3 class="card-title" data-en="Expenses" data-mixed="Gastos">Expenses</h3>
+            <span class="card-pill">@expenseCategories.Count</span>
+        </div>
+        @if (expenseCategories.Count == 0)
+        {
+            <div class="empty-state">
+                <p>No expense categories yet.</p>
+            </div>
+        }
+        else
+        {
+            <div class="tx-list">
+                @foreach (var c in expenseCategories)
+                {
+                    var confirmText = $"Delete the category {c.Name}?";
+                    <div class="tx-row tx-row-manage">
+                        <partial name="_CategoryIcon" model="new CategoryIconModel(c.Name, TransactionType.Expense)" />
+                        <div class="tx-info">
+                            <div class="tx-title">@c.Name</div>
+                        </div>
+                        <div class="tx-right">
+                            @if (!c.IsSystem)
+                            {
+                                <div class="tx-actions">
+                                    <a asp-action="Edit" asp-route-id="@c.Id" class="chip-btn">Rename</a>
+                                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="inline" data-confirm="@confirmText">
+                                        <button type="submit" class="chip-btn chip-btn-danger">Delete</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="card cat-card-income">
+        <div class="card-head">
+            <h3 class="card-title" data-en="Income" data-mixed="Kita">Income</h3>
+            <span class="card-pill">@incomeCategories.Count</span>
+        </div>
+        @if (incomeCategories.Count == 0)
+        {
+            <div class="empty-state">
+                <p>No income categories yet.</p>
+            </div>
+        }
+        else
+        {
+            <div class="tx-list">
+                @foreach (var c in incomeCategories)
+                {
+                    var confirmText = $"Delete the category {c.Name}?";
+                    <div class="tx-row tx-row-manage">
+                        <partial name="_CategoryIcon" model="new CategoryIconModel(c.Name, TransactionType.Income)" />
+                        <div class="tx-info">
+                            <div class="tx-title">@c.Name</div>
+                        </div>
+                        <div class="tx-right">
+                            @if (!c.IsSystem)
+                            {
+                                <div class="tx-actions">
+                                    <a asp-action="Edit" asp-route-id="@c.Id" class="chip-btn">Rename</a>
+                                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="inline" data-confirm="@confirmText">
+                                        <button type="submit" class="chip-btn chip-btn-danger">Delete</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+<div class="modal-backdrop" id="categoryModal" hidden="@(!Model.OpenNewModal)" data-open-on-load="@(Model.OpenNewModal ? "true" : "false")" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+    <div class="modal-sheet">
+        <div class="modal-head">
+            <h3 id="catModalTitle" class="modal-title">Add Category</h3>
+            <button type="button" class="icon-btn" data-close-catmodal aria-label="Close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form asp-action="Create" method="post" class="stack-form">
+            <div class="segmented" role="group" aria-label="Category type">
+                <button type="button" class="seg-btn @(selectedType == 0 ? "on" : "")" data-cat-type-tab="0" data-en="Expense" data-mixed="Gastos">Expense</button>
+                <button type="button" class="seg-btn @(selectedType == 1 ? "on" : "")" data-cat-type-tab="1" data-en="Income" data-mixed="Kita">Income</button>
+            </div>
+            <select asp-for="Form.Type" asp-items="Html.GetEnumSelectList<TransactionType>()" data-cat-type-select class="sr-only" aria-hidden="true" tabindex="-1"></select>
+
+            <div class="field">
+                <label asp-for="Form.Name">Category name</label>
+                <input asp-for="Form.Name" id="catNameInput" placeholder="e.g. Subscriptions, Freelance" maxlength="50" required />
+            </div>
+
+            @if (Model.OpenNewModal)
+            {
+                <div asp-validation-summary="All" class="form-errors"></div>
+            }
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-soft" data-close-catmodal>Cancel</button>
+                <button type="submit" class="btn btn-primary">Save category</button>
+            </div>
+        </form>
+    </div>
+</div>

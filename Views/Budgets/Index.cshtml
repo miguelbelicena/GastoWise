@@ -1,0 +1,105 @@
+@model BudgetsViewModel
+@{
+    ViewData["Title"] = "Budget";
+    var month = ViewData["Month"] as string;
+}
+
+<div class="page-head">
+    <div>
+        <h2 class="page-title">Budgets</h2>
+        <p class="page-subtitle">Monthly limits for @Model.Month.ToString("MMMM yyyy")</p>
+    </div>
+    <partial name="_MonthPicker" />
+</div>
+
+<section class="summary-grid" aria-label="Budget summary">
+    <div class="card summary-tile summary-blue">
+        <span class="stat-label">Total budgeted</span>
+        <div class="summary-value">@Money.Peso(Model.Overview.TotalBudgeted)</div>
+    </div>
+    <div class="card summary-tile summary-gold">
+        <span class="stat-label">Spent</span>
+        <div class="summary-value">@Money.Peso(Model.Overview.TotalSpent)</div>
+    </div>
+    <div class="card summary-tile @(Model.Overview.Remaining < 0 ? "summary-red" : "summary-teal")">
+        <span class="stat-label">Remaining</span>
+        <div class="summary-value">@Money.Peso(Model.Overview.Remaining)</div>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-head">
+        <h3 class="card-title">Set a monthly limit</h3>
+    </div>
+    <form asp-action="Save" method="post">
+        <input type="hidden" name="month" value="@month" />
+        <div class="form-inline-row">
+            <div class="field">
+                <label asp-for="Form.CategoryId">Expense category</label>
+                <select asp-for="Form.CategoryId" asp-items="new SelectList(Model.ExpenseCategories, nameof(Category.Id), nameof(Category.Name))"></select>
+            </div>
+            <div class="field">
+                <label asp-for="Form.Limit">Limit (₱)</label>
+                <input asp-for="Form.Limit" type="number" step="0.01" placeholder="0.00" />
+            </div>
+            <div class="field field-submit">
+                <button class="btn btn-primary" type="submit">Save limit</button>
+            </div>
+        </div>
+        <div asp-validation-summary="All" class="form-errors"></div>
+    </form>
+</section>
+
+@if (Model.Overview.Items.Count == 0)
+{
+    <div class="card empty-state">
+        <p>No budgets or spending recorded for this month yet.</p>
+    </div>
+}
+else
+{
+    <div class="budget-grid">
+        @foreach (var item in Model.Overview.Items)
+        {
+            if (item.Limit.HasValue)
+            {
+                var pct = (int)Math.Round(item.Percent);
+                <div class="card budget-card @(item.Level == "over" ? "budget-card-over" : "")">
+                    <div class="budget-top">
+                        <div class="budget-title-group">
+                            <partial name="_CategoryIcon" model="new CategoryIconModel(item.Name, TransactionType.Expense)" />
+                            <div>
+                                <div class="tx-title">@item.Name</div>
+                                <div class="tx-meta">@Money.Peso(item.Spent) of @Money.Peso(item.Limit.Value)</div>
+                            </div>
+                        </div>
+                        <div class="budget-right">
+                            <span class="status-pill status-@item.Level">@pct%</span>
+                            <form asp-action="Remove" method="post" class="inline" data-confirm="Remove this limit? Transactions are not deleted.">
+                                <input type="hidden" name="id" value="@item.BudgetId" />
+                                <input type="hidden" name="month" value="@month" />
+                                <button type="submit" class="chip-btn chip-btn-danger">Remove</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="bar"><i class="bar-@item.Level" style="width: @(item.BarWidth)%"></i></div>
+                </div>
+            }
+            else
+            {
+                <div class="card budget-card budget-card-unbounded">
+                    <div class="budget-top">
+                        <div class="budget-title-group">
+                            <partial name="_CategoryIcon" model="new CategoryIconModel(item.Name, TransactionType.Expense)" />
+                            <div>
+                                <div class="tx-title">@item.Name</div>
+                                <div class="tx-meta">Spent @Money.Peso(item.Spent) &middot; No limit set</div>
+                            </div>
+                        </div>
+                        <span class="card-pill">Unbudgeted</span>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+}

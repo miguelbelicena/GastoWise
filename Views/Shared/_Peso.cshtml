@@ -1,0 +1,5 @@
+@model decimal
+@{
+    var (whole, cents) = Money.Split(Model);
+}
+<span class="peso"><span class="peso-whole">@whole</span><span class="peso-cents">@cents</span></span>

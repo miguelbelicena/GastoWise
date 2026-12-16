@@ -1,0 +1,74 @@
+@model QuickAddModalViewModel
+@{
+    var form = Model.Form ?? new TransactionFormModel { Date = DateTime.Today };
+    var todayStr = DateTime.Today.ToString("yyyy-MM-dd");
+    var dateVal = (form.Date == default ? DateTime.Today : form.Date).ToString("yyyy-MM-dd");
+    var selectedType = (int)form.Type;
+    var amountVal = form.Amount.HasValue ? form.Amount.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "";
+}
+<div class="modal-backdrop" id="quickAddModal" hidden="@(!Model.OpenOnLoad)" data-open-on-load="@(Model.OpenOnLoad ? "true" : "false")" role="dialog" aria-modal="true" aria-labelledby="quickAddTitle">
+    <div class="modal-sheet">
+        <div class="modal-head">
+            <h3 id="quickAddTitle" class="modal-title" data-modal-title>@(selectedType == 1 ? "Add Income" : "Add Expense")</h3>
+            <button type="button" class="icon-btn" data-close-quickadd aria-label="Close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form asp-controller="Transactions" asp-action="Create" method="post" data-category-form class="stack-form">
+            <input type="hidden" name="month" value="@Model.Month" />
+            @if (!string.IsNullOrEmpty(Model.ReturnUrl))
+            {
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            }
+
+            <div class="segmented" role="group" aria-label="Transaction type">
+                <button type="button" class="seg-btn @(selectedType == 0 ? "on" : "")" data-type-tab="0" data-en="Expense" data-mixed="Gastos">Expense</button>
+                <button type="button" class="seg-btn @(selectedType == 1 ? "on" : "")" data-type-tab="1" data-en="Income" data-mixed="Kita">Income</button>
+            </div>
+            <select name="Form.Type" data-role="type" class="sr-only" aria-hidden="true" tabindex="-1">
+                <option value="0" selected="@(selectedType == 0)">Expense</option>
+                <option value="1" selected="@(selectedType == 1)">Income</option>
+            </select>
+
+            <div class="form-grid-2">
+                <div class="field">
+                    <label for="qaAmount">Amount (₱)</label>
+                    <input id="qaAmount" name="Form.Amount" type="number" step="0.01" min="0.01" required placeholder="0.00" value="@amountVal" />
+                </div>
+                <div class="field">
+                    <label for="qaDate">Date</label>
+                    <input id="qaDate" name="Form.Date" type="date" value="@dateVal" max="@todayStr" required />
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="qaCategory">Category</label>
+                <select id="qaCategory" name="Form.CategoryId" data-role="category" required>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <option value="@c.Id" data-type="@((int)c.Type)" selected="@(c.Id == form.CategoryId)">@c.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="qaDesc">Note (optional)</label>
+                <input id="qaDesc" name="Form.Description" maxlength="100" value="@form.Description" placeholder="e.g. Grocery, Grab, Monthly salary" />
+            </div>
+
+            @if (Model.OpenOnLoad)
+            {
+                <div asp-validation-summary="All" class="form-errors"></div>
+            }
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-soft" data-close-quickadd>Cancel</button>
+                <button type="submit" class="btn btn-primary">Save transaction</button>
+            </div>
+        </form>
+    </div>
+</div>
